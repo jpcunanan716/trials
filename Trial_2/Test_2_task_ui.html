@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Launchmen — Task Manager</title>
+</head>
+<body>
+
+  <h1>Task Manager</h1>
+
+  <div>
+    <input type="text" id="new-task-input" placeholder="Task title" />
+    <button onclick="addTask()">Add Task</button>
+  </div>
+
+  <p id="error-msg" style="color:red;"></p>
+
+  <ul id="task-list"></ul>
+
+  <script>
+    const API = 'http://localhost:3000';
+
+    async function loadTasks() {
+      const res = await fetch(`${API}/tasks`);
+      const data = await res.json();
+      renderTasks(data.tasks);
+    }
+
+    function renderTasks(tasks) {
+      const list = document.getElementById('task-list');
+      list.innerHTML = '';
+      if (tasks.length === 0) {
+        list.innerHTML = '<li>No tasks yet.</li>';
+        return;
+      }
+      tasks.forEach(task => {
+        const li = document.createElement('li');
+        li.innerHTML =
+          `[${task.status}] ${task.title} ` +
+          `<button onclick="markDone(${task.id})">Mark Done</button> ` +
+          `<button onclick="deleteTask(${task.id})">Delete</button>`;
+        list.appendChild(li);
+      });
+    }
+
+    async function addTask() {
+      const input = document.getElementById('new-task-input');
+      const errorMsg = document.getElementById('error-msg');
+      const title = input.value.trim();
+      errorMsg.textContent = '';
+
+      if (!title) {
+        errorMsg.textContent = 'Title is required.';
+        return;
+      }
+
+      const res = await fetch(`${API}/tasks`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title }),
+      });
+
+      if (!res.ok) {
+        const data = await res.json();
+        errorMsg.textContent = data.message || 'Failed to add task.';
+        return;
+      }
+
+      input.value = '';
+      loadTasks();
+    }
+
+    async function markDone(id) {
+      const res = await fetch(`${API}/tasks/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'done' }),
+      });
+
+      if (!res.ok) {
+        alert('Could not update task.');
+        return;
+      }
+
+      loadTasks();
+    }
+
+    async function deleteTask(id) {
+      const res = await fetch(`${API}/tasks/${id}`, { method: 'DELETE' });
+
+      if (!res.ok) {
+        alert('Could not delete task.');
+        return;
+      }
+
+      loadTasks();
+    }
+
+    loadTasks();
+  </script>
+
+</body>
+</html>
